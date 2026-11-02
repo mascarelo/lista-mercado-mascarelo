@@ -1,4 +1,4 @@
-name: Enviar avisos da Lista de Mercado
+name: Enviar avisos do Mercado
 on:
   schedule:
     - cron: '*/10 * * * *'

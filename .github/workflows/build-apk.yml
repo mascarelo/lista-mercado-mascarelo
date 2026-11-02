@@ -375,14 +375,14 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../lista-de-mercado-by-mascarelo.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../mercado-by-mascarelo.apk
       - name: Publicar APK na aba Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Lista de Mercado by Mascarelo (versão ${{ github.run_number }})
+          name: Mercado by Mascarelo (versão ${{ github.run_number }})
           make_latest: true
           body: |
-            Para instalar ou atualizar: baixe o arquivo **lista-de-mercado-by-mascarelo.apk** abaixo, abra e toque em **Instalar** (ou **Atualizar**).
+            Para instalar ou atualizar: baixe o arquivo **mercado-by-mascarelo.apk** abaixo, abra e toque em **Instalar** (ou **Atualizar**).
             Não precisa desinstalar a versão anterior.
-          files: lista-de-mercado-by-mascarelo.apk
+          files: mercado-by-mascarelo.apk

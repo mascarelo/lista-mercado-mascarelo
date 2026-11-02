@@ -1,4 +1,4 @@
-// Envia as notificações da Lista de Mercado by Mascarelo (Firebase Cloud Messaging).
+// Envia as notificações do Mercado by Mascarelo (Firebase Cloud Messaging).
 // Mesmo esquema do Bolão F1: roda no GitHub Actions com a conta de serviço do Firebase.
 //
 // Uso: node avisos/enviar.js                      -> rotina normal (avisa listas recém-criadas e recém-concluídas)
@@ -253,8 +253,8 @@ async function teste({ db, messaging, simular, alvo, mensagem, log = console.log
   const todos = lista.includes('todos');
   const devs = (await aparelhosAtivos(db)).filter((d) => todos || lista.includes(d.username));
   const msg = (mensagem || '').trim()
-    ? { title: '🛒 Lista de Mercado', body: mensagem.trim() }
-    : { title: '🔔 Teste da Lista de Mercado', body: 'Se você está lendo isto, as notificações funcionam neste aparelho.' };
+    ? { title: '🛒 Mercado by Mascarelo', body: mensagem.trim() }
+    : { title: '🔔 Teste do Mercado by Mascarelo', body: 'Se você está lendo isto, as notificações funcionam neste aparelho.' };
   log('Destino: ' + lista.join(', ') + ' | aparelhos encontrados: ' + devs.length);
   const saida = [];
   await criarEnviar({ db, messaging, simular, log, saida })(devs.map((d) => d.token), msg, SITE, 'teste');
