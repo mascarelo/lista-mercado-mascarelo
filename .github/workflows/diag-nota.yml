@@ -1,0 +1,26 @@
+name: Diagnostico da nota (temporario)
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: curl
+        run: |
+          U='https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx?p=35261047508411221322651030008259091820235362%7C3%7C1'
+          for i in 1 2 3; do
+            R=$(curl -s -o /tmp/p.html -w "%{http_code} %{size_download}" -m 40 -A 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36' "$U" 2>&1; echo " exit=$?")
+            echo "::notice title=curl $i::$R $(grep -c 'txtTit' /tmp/p.html 2>/dev/null) $(grep -o 'Request Rejected' /tmp/p.html | head -1)"
+            sleep 5
+          done
+          curl -s -o /dev/null -w "%{http_code}\n" -m 20 https://www.google.com | xargs -I{} echo "::notice title=google::{}"
+          echo "::notice title=ip::$(curl -s -m 10 https://api.ipify.org)"
+      - name: node
+        run: |
+          node -e "
+          const {lerNotas}=require('./avisos/nota.js');
+          const https=require('https');
+          const u='https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx?p=35261047508411221322651030008259091820235362%7C3%7C1';
+          https.get(u,{headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36'},timeout:40000},r=>{let b='';r.on('data',d=>b+=d);r.on('end',()=>console.log('::notice title=node::'+r.statusCode+' '+b.length+' '+(/txtTit/.test(b))))}).on('error',e=>console.log('::notice title=node erro::'+e.message));
+          "
