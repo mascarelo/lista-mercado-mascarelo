@@ -161,8 +161,18 @@ async function lerNotas({ db, agora = Date.now(), log = console.log, fetchFn = b
         log('Nota com link inválido: ' + l.name); mudou = true; continue;
       }
       let dados = null, motivo = '';
-      try { dados = lerPagina(await buscar(link, fetchFn)); if (!dados) motivo = 'a página veio sem itens (a nota pode levar até 30 minutos para aparecer)'; }
-      catch (e) { motivo = e.message; }
+      // A Fazenda recusa conexões de fora do Brasil (o robô roda nos EUA): o aparelho de quem leu o QR code
+      // baixa a página e a grava em notasHtml/{lista}. Se ela existir (e for desta nota), usamos a do aparelho.
+      const refHtml = db.doc('notasHtml/' + d.id);
+      let doAparelho = false;
+      try {
+        const h = await refHtml.get();
+        if (h.exists && linkNotaSP(h.data().url) === link) { dados = lerPagina(h.data().html); doAparelho = !!dados; }
+      } catch (_) {}
+      if (!dados) {
+        try { dados = lerPagina(await buscar(link, fetchFn)); if (!dados) motivo = 'a página veio sem itens (a nota pode levar até 30 minutos para aparecer)'; }
+        catch (e) { motivo = e.message; }
+      }
       if (!dados) {
         const t = (n.tentativas || 0) + 1;
         if (t > ESPERA.length) {
@@ -181,7 +191,8 @@ async function lerNotas({ db, agora = Date.now(), log = console.log, fetchFn = b
         'nota.emissao': dados.emissao, 'nota.total': dados.total, 'nota.desconto': dados.desconto, 'nota.itens': linhas,
         'nota.erro': null, 'nota.ultimoErro': null, 'nota.proximaEm': null
       });
-      log('Nota lida: ' + l.name + ' (' + linhas.length + ' itens, ' + linhas.filter((x) => x.par).length + ' com par, R$ ' + dados.total.toFixed(2) + ')');
+      if (doAparelho) await refHtml.delete().catch(() => {});
+      log('Nota lida' + (doAparelho ? ' (página enviada pelo aparelho)' : '') + ': ' + l.name + ' (' + linhas.length + ' itens, ' + linhas.filter((x) => x.par).length + ' com par, R$ ' + dados.total.toFixed(2) + ')');
       mudou = true;
     }
   }
