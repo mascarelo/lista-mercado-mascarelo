@@ -16,6 +16,11 @@ jobs:
           done
           curl -s -o /dev/null -w "%{http_code}\n" -m 20 https://www.google.com | xargs -I{} echo "::notice title=google::{}"
           echo "::notice title=ip::$(curl -s -m 10 https://api.ipify.org)"
+          for i in 1 2; do
+            R=$(curl -s -o /tmp/q.html -w "%{http_code} %{size_download}" -m 60 "https://lista-mercado-mascarelo.pages.dev/api/nfce?u=$U"; echo " exit=$?")
+            echo "::notice title=ponte $i::$R itens=$(grep -c 'txtTit' /tmp/q.html) rejeitado=$(grep -c 'Request Rejected' /tmp/q.html) $(head -c 150 /tmp/q.html | tr -d '\n')"
+            sleep 3
+          done
       - name: node
         run: |
           node -e "
