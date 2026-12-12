@@ -5,27 +5,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
-      - name: curl
+      - name: tls
         run: |
-          U='https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx?p=35261047508411221322651030008259091820235362%7C3%7C1'
-          for i in 1 2 3; do
-            R=$(curl -s -o /tmp/p.html -w "%{http_code} %{size_download}" -m 40 -A 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36' "$U" 2>&1; echo " exit=$?")
-            echo "::notice title=curl $i::$R $(grep -c 'txtTit' /tmp/p.html 2>/dev/null) $(grep -o 'Request Rejected' /tmp/p.html | head -1)"
-            sleep 5
+          H=www.nfce.fazenda.sp.gov.br
+          echo "::notice title=dns::$(getent hosts $H | head -2 | tr '\n' ' ')"
+          E=$(curl -sv -o /dev/null -m 30 https://$H/ 2>&1 | grep -E '^\* ' | tail -6 | tr '\n' ' ' | cut -c1-600); echo "::notice title=curl -v::$E"
+          for o in "" "-tls1_2" "-tls1_3" "-legacy_renegotiation -tls1_2"; do
+            R=$(echo | timeout 20 openssl s_client -connect $H:443 -servername $H $o 2>&1 | grep -E 'Protocol|Cipher is|errno|alert|error|Verify return' | head -4 | tr '\n' ' ' | cut -c1-300)
+            echo "::notice title=openssl $o::$R"
           done
-          curl -s -o /dev/null -w "%{http_code}\n" -m 20 https://www.google.com | xargs -I{} echo "::notice title=google::{}"
-          echo "::notice title=ip::$(curl -s -m 10 https://api.ipify.org)"
-          for i in 1 2; do
-            R=$(curl -s -o /tmp/q.html -w "%{http_code} %{size_download}" -m 60 "https://lista-mercado-mascarelo.pages.dev/api/nfce?u=$U"; echo " exit=$?")
-            echo "::notice title=ponte $i::$R itens=$(grep -c 'txtTit' /tmp/q.html) rejeitado=$(grep -c 'Request Rejected' /tmp/q.html) $(head -c 150 /tmp/q.html | tr -d '\n')"
-            sleep 3
-          done
-      - name: node
-        run: |
-          node -e "
-          const {lerNotas}=require('./avisos/nota.js');
-          const https=require('https');
-          const u='https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx?p=35261047508411221322651030008259091820235362%7C3%7C1';
-          https.get(u,{headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36'},timeout:40000},r=>{let b='';r.on('data',d=>b+=d);r.on('end',()=>console.log('::notice title=node::'+r.statusCode+' '+b.length+' '+(/txtTit/.test(b))))}).on('error',e=>console.log('::notice title=node erro::'+e.message));
-          "
+          R=$(curl -s -o /dev/null -w "%{http_code}" -m 20 https://www.fazenda.sp.gov.br/; echo " exit=$?"); echo "::notice title=fazenda principal::$R"
+          R=$(curl -s -o /dev/null -w "%{http_code}" -m 20 https://www.nfe.fazenda.gov.br/portal/principal.aspx; echo " exit=$?"); echo "::notice title=nfe nacional::$R"
